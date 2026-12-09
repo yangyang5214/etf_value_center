@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/beer/etf_value_center/internal/datasync"
+	"github.com/beer/etf_value_center/internal/notify"
 
 	"github.com/robfig/cron/v3"
 )
@@ -14,13 +15,15 @@ import (
 type Scheduler struct {
 	cron    *cron.Cron
 	service *datasync.Service
+	weekly  *notify.Weekly
 	loc     *time.Location
 }
 
-func New(service *datasync.Service, loc *time.Location) *Scheduler {
+func New(service *datasync.Service, weekly *notify.Weekly, loc *time.Location) *Scheduler {
 	return &Scheduler{
 		cron:    cron.New(cron.WithLocation(loc), cron.WithSeconds()),
 		service: service,
+		weekly:  weekly,
 		loc:     loc,
 	}
 }
@@ -31,6 +34,14 @@ func (s *Scheduler) Start() error {
 	})
 	if err != nil {
 		return err
+	}
+	if s.weekly != nil {
+		_, err = s.cron.AddFunc("0 0 9 * * 5", func() {
+			s.runWeeklyDigest()
+		})
+		if err != nil {
+			return err
+		}
 	}
 	s.cron.Start()
 	return nil
@@ -55,4 +66,14 @@ func (s *Scheduler) runJob(reason string) {
 		return
 	}
 	log.Printf("sync done: %d indices", count)
+}
+
+func (s *Scheduler) runWeeklyDigest() {
+	if s.weekly == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
+	defer cancel()
+	log.Printf("weekly digest start: Friday 09:00")
+	s.weekly.SendFridayDigest(ctx)
 }

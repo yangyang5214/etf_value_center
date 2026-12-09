@@ -21,7 +21,7 @@
     </div>
     <div class="meta-panel">
       <div class="meta-item"><span>数据日期</span><strong id="data-date">--</strong></div>
-      <button id="prefs-btn" class="ghost-btn" type="button">显示配置</button>
+      <button id="prefs-btn" class="ghost-btn" type="button">设置</button>
     </div>
   </header>
 
@@ -80,7 +80,7 @@
             <li><span class="badge pe-hist-3" style="vertical-align:middle">历史 PE≤3%</span>：当前 PE 百分位 ≤ 3%；详情图内红色虚线为近 10 年<strong>历史 3% 分位 PE</strong> 参考线（标注样式同「底部走右」）</li>
             <li><span class="pe-extreme-swatch" style="vertical-align:middle"></span><strong>红框</strong>：当前 PE 百分位 ≤ 3%，处于近 10 年历史最低 3% 区间</li>
           </ul>
-          <p class="muted">刻度尺左侧更便宜、右侧更贵；虚线分别为 30% 与 70% 参考线。显示哪些指数可在顶部「显示配置」中自定义，设置仅保存在本机浏览器。数据来自蛋卷估值中心，仅供参考，不构成投资建议。</p>
+          <p class="muted">刻度尺左侧更便宜、右侧更贵；虚线分别为 30% 与 70% 参考线。显示哪些指数可在右上角「设置 → 显示设置」中自定义，配置仅保存在本机浏览器。数据来自蛋卷估值中心，仅供参考，不构成投资建议。</p>
           <p id="prefs-hint" class="muted"></p>
         </div>
       </details>
@@ -101,20 +101,48 @@
     <div class="prefs-panel card">
       <div class="prefs-head">
         <div>
-          <h2 id="prefs-title">指数显示配置</h2>
-          <p class="muted">取消勾选即可隐藏该指数；配置保存在本浏览器 localStorage，换设备需重新设置。</p>
+          <h2 id="prefs-title">设置</h2>
+          <p class="muted">显示范围保存在本浏览器；邮件订阅需在邮箱中完成验证。</p>
         </div>
         <button id="prefs-close" class="ghost-btn" type="button">关闭</button>
       </div>
 
-      <div class="prefs-presets">
-        <button id="preset-wide" class="chip" type="button">宽基精选（4 个）</button>
-        <button id="preset-all" class="chip" type="button">显示全部</button>
-        <button id="preset-reset" class="chip" type="button">恢复初始默认</button>
+      <div class="settings-tabs" role="tablist" aria-label="设置分类">
+        <button id="settings-tab-display" class="chip active" type="button" role="tab" aria-selected="true" aria-controls="settings-panel-display" data-settings-tab="display">显示设置</button>
+        <button id="settings-tab-subscribe" class="chip" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-subscribe" data-settings-tab="subscribe">邮件订阅</button>
       </div>
 
-      <input id="prefs-search" class="prefs-search" type="search" placeholder="在列表中搜索指数…" />
-      <div id="prefs-list" class="prefs-list"></div>
+      <div id="settings-panel-display" class="settings-panel" role="tabpanel" aria-labelledby="settings-tab-display">
+        <p class="muted settings-panel-desc">取消勾选即可隐藏该指数；换设备需重新设置。</p>
+        <div class="prefs-presets">
+          <button id="preset-wide" class="chip" type="button">宽基精选（4 个）</button>
+          <button id="preset-all" class="chip" type="button">显示全部</button>
+          <button id="preset-reset" class="chip" type="button">恢复初始默认</button>
+        </div>
+        <input id="prefs-search" class="prefs-search" type="search" placeholder="在列表中搜索指数…" />
+        <div id="prefs-list" class="prefs-list"></div>
+      </div>
+
+      <section id="settings-panel-subscribe" class="settings-panel hidden" role="tabpanel" aria-labelledby="settings-tab-subscribe">
+        <h3 class="settings-subtitle">周五定投邮件提醒</h3>
+        <p class="muted settings-panel-desc">验证邮箱后，每周五 9:00 发送处于近 10 年 PE 历史最低 3% 区间的指数列表（仅供参考）。订阅状态与本浏览器保存的邮箱关联。</p>
+        <div id="subscribe-status" class="subscribe-status hidden" role="status" aria-live="polite">
+          <span id="subscribe-status-badge" class="subscribe-status-badge"></span>
+          <div class="subscribe-status-copy">
+            <strong id="subscribe-status-title"></strong>
+            <span id="subscribe-status-detail" class="muted"></span>
+          </div>
+        </div>
+        <form id="subscribe-form" class="subscribe-form" novalidate>
+          <label class="subscribe-label" for="subscribe-email">邮箱</label>
+          <div class="subscribe-row">
+            <input id="subscribe-email" class="subscribe-input" type="email" name="email" autocomplete="email" placeholder="you@example.com" required />
+            <button id="subscribe-submit" class="btn-primary" type="submit">发送验证邮件</button>
+          </div>
+        </form>
+        <p id="subscribe-hint" class="muted subscribe-hint">提交后请查收邮件并点击验证链接，完成订阅。</p>
+        <button id="subscribe-unsub-btn" class="ghost-btn subscribe-unsub-btn hidden" type="button">退订邮件提醒</button>
+      </section>
     </div>
   </div>
   <script src="/prefs.js"></script>

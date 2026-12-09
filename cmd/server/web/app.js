@@ -7,6 +7,7 @@ const state = {
   sortDir: 'asc',
   modalCode: null,
   peHistoryCache: new Map(),
+  settingsTab: 'display',
 };
 
 const el = (id) => document.getElementById(id);
@@ -14,6 +15,8 @@ const evaLabel = { low: '低估', mid: '适中', high: '高估' };
 const catLabel = { '1': '宽基', '2': '策略', '3': '行业' };
 const catLabelLong = { '1': '宽基指数', '2': '策略指数', '3': '行业指数' };
 const PE_HIST_LOW_PCT = 0.03;
+const SUBSCRIBE_EMAIL_KEY = 'evc.subscribeEmail.v1';
+const SUBSCRIBE_META_KEY = 'evc.subscribeMeta.v1';
 const pct = (v) => (Number(v || 0) * 100).toFixed(1) + '%';
 const num = (v, d = 2) => Number(v || 0).toFixed(d);
 
@@ -222,8 +225,151 @@ function renderPrefsList() {
   el('prefs-list').innerHTML = parts.join('') || '<div class="empty">没有匹配的指数</div>';
 }
 
-function openPrefs() {
+function setSettingsTab(tab) {
+  state.settingsTab = tab;
+  ['display', 'subscribe'].forEach((t) => {
+    const active = t === tab;
+    const tabBtn = el(`settings-tab-${t}`);
+    const panel = el(`settings-panel-${t}`);
+    tabBtn?.classList.toggle('active', active);
+    tabBtn?.setAttribute('aria-selected', active ? 'true' : 'false');
+    panel?.classList.toggle('hidden', !active);
+  });
+}
+
+function loadSubscribeEmail() {
+  try {
+    const raw = localStorage.getItem(SUBSCRIBE_EMAIL_KEY);
+    return raw ? String(raw).trim() : '';
+  } catch {
+    return '';
+  }
+}
+
+function saveSubscribeEmail(email) {
+  const addr = String(email || '').trim();
+  try {
+    if (addr) localStorage.setItem(SUBSCRIBE_EMAIL_KEY, addr);
+    else localStorage.removeItem(SUBSCRIBE_EMAIL_KEY);
+  } catch {
+    /* ignore quota errors */
+  }
+}
+
+function loadSubscribeMeta() {
+  try {
+    const raw = localStorage.getItem(SUBSCRIBE_META_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    return data && typeof data === 'object' ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveSubscribeMeta(email, unsubToken) {
+  const addr = String(email || '').trim();
+  const token = String(unsubToken || '').trim();
+  if (!addr || !token) return;
+  try {
+    localStorage.setItem(SUBSCRIBE_META_KEY, JSON.stringify({ email: addr, unsubToken: token }));
+    saveSubscribeEmail(addr);
+  } catch {
+    /* ignore quota errors */
+  }
+}
+
+function loadUnsubTokenForEmail(email) {
+  const addr = String(email || '').trim().toLowerCase();
+  const meta = loadSubscribeMeta();
+  if (!meta || String(meta.email || '').toLowerCase() !== addr) return '';
+  return String(meta.unsubToken || '').trim();
+}
+
+function clearSubscribeLocal() {
+  try {
+    localStorage.removeItem(SUBSCRIBE_EMAIL_KEY);
+    localStorage.removeItem(SUBSCRIBE_META_KEY);
+  } catch {
+    /* ignore quota errors */
+  }
+}
+
+function formatSubscribeDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleString('zh-CN', { hour12: false });
+}
+
+function setSubscribeStatusUI(status, email, verifiedAt) {
+  const wrap = el('subscribe-status');
+  const badge = el('subscribe-status-badge');
+  const title = el('subscribe-status-title');
+  const detail = el('subscribe-status-detail');
+  const submit = el('subscribe-submit');
+  const unsubBtn = el('subscribe-unsub-btn');
+  if (!wrap) return;
+
+  wrap.classList.remove('is-verified', 'is-pending', 'hidden');
+  unsubBtn?.classList.add('hidden');
+  if (!email) {
+    wrap.classList.add('hidden');
+    if (submit) submit.textContent = '发送验证邮件';
+    return;
+  }
+
+  if (status === 'verified') {
+    wrap.classList.add('is-verified');
+    badge.textContent = '已订阅';
+    title.textContent = email;
+    const when = formatSubscribeDate(verifiedAt);
+    detail.textContent = when ? `验证于 ${when}。每周五 9:00 将收到定投参考邮件。` : '每周五 9:00 将收到定投参考邮件。';
+    if (submit) submit.textContent = '重新发送验证邮件';
+    unsubBtn?.classList.remove('hidden');
+    return;
+  }
+
+  if (status === 'pending') {
+    wrap.classList.add('is-pending');
+    badge.textContent = '待验证';
+    title.textContent = email;
+    detail.textContent = '验证邮件已发送，请在 24 小时内点击邮件中的链接完成订阅。';
+    if (submit) submit.textContent = '重新发送验证邮件';
+    return;
+  }
+
+  wrap.classList.remove('is-verified', 'is-pending');
+  badge.textContent = '未订阅';
+  title.textContent = email;
+  detail.textContent = '该邮箱尚未完成验证，请发送验证邮件并在收件箱中确认。';
+  if (submit) submit.textContent = '发送验证邮件';
+}
+
+async function refreshSubscribeStatus() {
+  const input = el('subscribe-email');
+  const email = (input?.value || '').trim() || loadSubscribeEmail();
+  if (!email) {
+    setSubscribeStatusUI('none', '');
+    return;
+  }
+  if (input && !input.value) input.value = email;
+  try {
+    const res = await api(`/api/subscribe/status?email=${encodeURIComponent(email)}`);
+    const addr = res.email || email;
+    setSubscribeStatusUI(res.status || 'none', addr, res.verified_at);
+    state.subscribeStatus = res.status || 'none';
+    state.subscribeEmail = addr;
+  } catch (err) {
+    el('subscribe-hint').textContent = `无法查询订阅状态：${err.message}`;
+  }
+}
+
+function openPrefs(tab) {
+  if (tab) setSettingsTab(tab);
+  else setSettingsTab(state.settingsTab);
   renderPrefsList();
+  if (state.settingsTab === 'subscribe') refreshSubscribeStatus();
   el('prefs-modal').classList.remove('hidden');
   el('prefs-modal').setAttribute('aria-hidden', 'false');
 }
@@ -458,7 +604,14 @@ async function loadData() {
 
 state.prefs = IndexPrefs.ensurePrefs();
 
-el('prefs-btn').addEventListener('click', openPrefs);
+el('prefs-btn').addEventListener('click', () => openPrefs());
+
+document.querySelectorAll('[data-settings-tab]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    setSettingsTab(btn.dataset.settingsTab);
+    if (btn.dataset.settingsTab === 'subscribe') refreshSubscribeStatus();
+  });
+});
 el('prefs-close').addEventListener('click', closePrefs);
 el('prefs-modal').addEventListener('click', (e) => {
   if (e.target === el('prefs-modal')) closePrefs();
@@ -523,5 +676,90 @@ document.addEventListener('keydown', (e) => {
   if (!el('index-modal').classList.contains('hidden')) closeIndexModal();
   else if (!el('prefs-modal').classList.contains('hidden')) closePrefs();
 });
+async function submitSubscribe(e) {
+  e.preventDefault();
+  const input = el('subscribe-email');
+  const btn = el('subscribe-submit');
+  const email = (input?.value || '').trim();
+  if (!email) {
+    showToast('请输入邮箱');
+    return;
+  }
+  btn.disabled = true;
+  try {
+    const res = await api('/api/subscribe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    });
+    saveSubscribeEmail(email);
+    const msg = res.message || '验证邮件已发送，请查收';
+    el('subscribe-hint').textContent = msg;
+    showToast(msg);
+    await refreshSubscribeStatus();
+  } catch (err) {
+    showToast(err.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function submitUnsubscribe() {
+  const email = (el('subscribe-email')?.value || '').trim() || loadSubscribeEmail();
+  if (!email) {
+    showToast('请输入邮箱');
+    return;
+  }
+  if (!window.confirm(`确定退订 ${email} 的周五定投邮件？`)) return;
+
+  const btn = el('subscribe-unsub-btn');
+  btn.disabled = true;
+  try {
+    const token = loadUnsubTokenForEmail(email);
+    const body = token ? { token } : { email };
+    const res = await api('/api/subscribe/unsubscribe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const msg = res.message || '操作成功';
+    el('subscribe-hint').textContent = msg;
+    showToast(msg);
+    if (res.status === 'unsubscribed') {
+      clearSubscribeLocal();
+      await refreshSubscribeStatus();
+    }
+  } catch (err) {
+    showToast(err.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+el('subscribe-form')?.addEventListener('submit', submitSubscribe);
+el('subscribe-unsub-btn')?.addEventListener('click', submitUnsubscribe);
+el('subscribe-email')?.addEventListener('change', () => {
+  const email = (el('subscribe-email')?.value || '').trim();
+  if (email) saveSubscribeEmail(email);
+  refreshSubscribeStatus();
+});
+el('subscribe-email')?.addEventListener('blur', () => {
+  if (state.settingsTab !== 'subscribe') return;
+  const email = (el('subscribe-email')?.value || '').trim();
+  if (email) refreshSubscribeStatus();
+});
+
+(function initSubscribeFromURL() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('open') !== 'subscribe') return;
+  const saved = loadSubscribeEmail();
+  if (saved) {
+    const input = el('subscribe-email');
+    if (input) input.value = saved;
+  }
+  openPrefs('subscribe');
+  window.history.replaceState({}, '', window.location.pathname);
+})();
+
 loadData().catch((err) => showToast(`加载失败：${err.message}`));
 

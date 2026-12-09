@@ -77,7 +77,10 @@ CREATE INDEX IF NOT EXISTS idx_index_valuations_ttype ON index_valuations(ttype)
 	if err := s.ensureColumn("index_valuations", "pe_uplift_signal", "INTEGER NOT NULL DEFAULT 0"); err != nil {
 		return err
 	}
-	return s.ensureColumn("index_valuations", "pe_prior_high", "REAL NOT NULL DEFAULT 0")
+	if err := s.ensureColumn("index_valuations", "pe_prior_high", "REAL NOT NULL DEFAULT 0"); err != nil {
+		return err
+	}
+	return s.migrateSubscribers()
 }
 
 func (s *Store) ensureColumn(table, column, ddl string) error {

@@ -15,6 +15,8 @@ import (
 	"github.com/beer/etf_value_center/internal/api"
 	"github.com/beer/etf_value_center/internal/danjuan"
 	"github.com/beer/etf_value_center/internal/datasync"
+	"github.com/beer/etf_value_center/internal/email"
+	"github.com/beer/etf_value_center/internal/notify"
 	"github.com/beer/etf_value_center/internal/scheduler"
 	"github.com/beer/etf_value_center/internal/store"
 )
@@ -26,6 +28,8 @@ func main() {
 	addr := flag.String("addr", ":8087", "http listen address")
 	dbPath := flag.String("db", "data/etf_value_center.db", "sqlite database path")
 	tz := flag.String("tz", "Asia/Shanghai", "timezone for daily refresh")
+	emailCfgPath := flag.String("email-config", email.DefaultConfigPath(), "smtp config json path (~/.email on server)")
+	publicURL := flag.String("public-url", "https://etf.fittools.cc", "public site URL for verify/unsubscribe links in email")
 	flag.Parse()
 
 	loc, err := time.LoadLocation(*tz)
@@ -47,13 +51,25 @@ func main() {
 	syncService := datasync.New(client, st, loc)
 	syncService.EnsureFreshData(context.Background())
 
-	cron := scheduler.New(syncService, loc)
+	var mailer *email.Mailer
+	if cfg, err := email.LoadConfig(*emailCfgPath); err != nil {
+		log.Printf("email disabled: %v", err)
+	} else {
+		mailer = email.NewMailer(cfg)
+		log.Printf("email enabled: from=%s via %s:%d", cfg.From, cfg.SMTPHost, cfg.SMTPPort)
+	}
+
+	weekly := notify.NewWeekly(st, mailer, *publicURL, loc)
+	subscribe := api.NewSubscribeService(st, weekly, mailer, loc)
+
+	cron := scheduler.New(syncService, weekly, loc)
 	if err := cron.Start(); err != nil {
 		log.Fatalf("start scheduler: %v", err)
 	}
 
 	handler := api.NewHandler(st, syncService, client, loc)
 	mux := http.NewServeMux()
+	subscribe.Mount(mux)
 	handler.Mount(mux)
 
 	webRoot, err := fs.Sub(webFS, "web")

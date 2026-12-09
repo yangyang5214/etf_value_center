@@ -90,11 +90,28 @@ DEPLOY_HOST=beer task deploy
 ./etf-value-center \
   -addr :8087 \
   -db /opt/etf-value-center/data/etf_value_center.db \
-  -tz Asia/Shanghai
+  -tz Asia/Shanghai \
+  -public-url https://etf.fittools.cc \
+  -email-config ~/.email
 ```
 
+### 邮件订阅（~/.email）
+
+服务器用户家目录放置 `~/.email`（JSON），示例：
+
+```json
+{
+  "password": "授权码",
+  "smtp_host": "smtp.126.com",
+  "smtp_port": 25,
+  "from": "merge_gpx@126.com"
+}
+```
+
+用户在前端提交邮箱 → 收到验证链接 → 验证成功后每周五 9:00 收到处于近 10 年 PE 历史最低 3% 区间的指数列表。
+
 - 首次启动会自动同步一次数据
-- 内置定时任务：每天 **08:00** 自动刷新（由进程内 cron 执行，无需系统 crontab）
+- 内置定时任务：每天 **08:00** 自动刷新；每周五 **09:00** 向已验证订阅邮箱发送「历史最低 3% 区间」定投参考（由进程内 cron 执行，无需系统 crontab）
 
 ## API
 
@@ -103,6 +120,11 @@ DEPLOY_HOST=beer task deploy
 - `GET /api/summary`
 - `GET /api/indices?eva=&category=&q=`
 - `GET /api/indices/{code}`
+- `POST /api/subscribe` — 请求验证邮件（body: `{"email":"..."}`）
+- `GET /api/subscribe/status?email=...` — 查询邮箱订阅状态（`none` / `pending` / `verified`）
+- `POST /api/subscribe/unsubscribe` — 退订（body: `{"token":"..."}` 立即退订；或 `{"email":"..."}` 向已订阅邮箱发送退订确认信）
+- `GET /subscribe/verify?token=...` — 邮箱验证落地页
+- `GET /subscribe/unsubscribe?token=...` — 退订
 
 ## 免责声明
 

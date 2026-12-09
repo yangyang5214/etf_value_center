@@ -334,3 +334,45 @@ th.sorted-desc::after { content: " ▼"; }
   .summary { grid-template-columns: 1fr; }
   .detail-grid { grid-template-columns: 1fr 1fr; }
 }
+.settings-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+.settings-panel { display: grid; gap: 12px; }
+.settings-panel-desc { margin: 0; font-size: 0.86rem; }
+.settings-subtitle { margin: 0; font-size: 1rem; font-weight: 600; }
+.subscribe-form { display: grid; gap: 8px; }
+.subscribe-label { font-size: 0.78rem; color: var(--muted); }
+.subscribe-row {
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+}
+.subscribe-input {
+  flex: 1 1 220px;
+  min-width: 200px;
+  border: 1px solid var(--line);
+  background: var(--surface-inset-strong);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 10px 14px;
+  font: inherit;
+}
+.subscribe-hint { margin: 10px 0 0; font-size: 0.82rem; }
+.subscribe-status {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 12px 14px; border-radius: 14px;
+  border: 1px solid var(--line); background: var(--surface-inset);
+}
+.subscribe-status-copy { display: grid; gap: 4px; min-width: 0; }
+.subscribe-status-copy strong { font-size: 0.92rem; font-weight: 600; }
+.subscribe-status-copy .muted { font-size: 0.8rem; line-height: 1.45; }
+.subscribe-status-badge {
+  flex: 0 0 auto; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em;
+  border-radius: 999px; padding: 4px 10px; border: 1px solid transparent;
+}
+.subscribe-status.is-verified { border-color: rgba(10,155,98,0.35); background: rgba(10,155,98,0.08); }
+.subscribe-status.is-verified .subscribe-status-badge { color: #0a9b62; border-color: rgba(10,155,98,0.45); background: rgba(10,155,98,0.12); }
+.subscribe-status.is-pending { border-color: rgba(180,83,9,0.35); background: rgba(180,83,9,0.08); }
+.subscribe-status.is-pending .subscribe-status-badge { color: #b45309; border-color: rgba(180,83,9,0.45); background: rgba(180,83,9,0.12); }
+.subscribe-unsub-btn {
+  justify-self: start;
+  color: #ff8b8b;
+  border-color: rgba(255,139,139,0.35);
+}
+.subscribe-unsub-btn:hover { border-color: rgba(255,139,139,0.55); background: rgba(255,139,139,0.08); }
