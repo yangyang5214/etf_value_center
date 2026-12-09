@@ -1,0 +1,126 @@
+version: "3"
+
+vars:
+  APP: etf-value-center
+  MAIN: ./cmd/server
+  SYNC: ./cmd/sync
+  DIST: dist
+  ADDR: ":8087"
+  DB: data/etf_value_center.db
+  TZ: Asia/Shanghai
+
+tasks:
+  default:
+    desc: 列出所有任务
+    cmds:
+      - task --list
+
+  tidy:
+    desc: 整理 Go 依赖
+    cmds:
+      - go mod tidy
+
+  run:
+    desc: 本地运行（就绪后自动打开浏览器）
+    deps: [tidy]
+    env:
+      ADDR: "{{.ADDR}}"
+      DB: "{{.DB}}"
+      TZ: "{{.TZ}}"
+    cmds:
+      - bash scripts/run-dev.sh
+
+  dev:
+    desc: run 的别名
+    cmds:
+      - task: run
+
+  sync:
+    desc: 同步缓存（每自然日最多成功一次；强制再跑用 task sync:force）
+    deps: [tidy]
+    cmds:
+      - go run ./cmd/sync -db {{.DB}} -tz {{.TZ}}
+
+  sync:force:
+    desc: 忽略每日限制，强制全量同步
+    deps: [tidy]
+    cmds:
+      - go run ./cmd/sync -db {{.DB}} -tz {{.TZ}} -force
+
+  build:
+    desc: 编译到 bin/（当前平台）
+    cmds:
+      - mkdir -p bin
+      - go build -trimpath -ldflags "-s -w" -o bin/{{.APP}} {{.MAIN}}
+
+  build:dist:
+    desc: 编译到 dist/（当前 GOOS/GOARCH）
+    cmds:
+      - mkdir -p {{.DIST}}
+      - |
+        go build -trimpath -ldflags "-s -w" \
+          -o {{.DIST}}/{{.APP}}-$(go env GOOS)-$(go env GOARCH) \
+          {{.MAIN}}
+
+  build:linux-amd64:
+    desc: Linux amd64 发布包
+    env:
+      GOOS: linux
+      GOARCH: amd64
+    cmds:
+      - task: build:dist
+
+  build:linux-arm64:
+    desc: Linux arm64 发布包
+    env:
+      GOOS: linux
+      GOARCH: arm64
+    cmds:
+      - task: build:dist
+
+  build:darwin-amd64:
+    desc: macOS amd64 发布包
+    env:
+      GOOS: darwin
+      GOARCH: amd64
+    cmds:
+      - task: build:dist
+
+  build:darwin-arm64:
+    desc: macOS arm64 发布包
+    env:
+      GOOS: darwin
+      GOARCH: arm64
+    cmds:
+      - task: build:dist
+
+  build:all:
+    desc: 构建常用平台二进制到 dist/
+    cmds:
+      - task: build:linux-amd64
+      - task: build:linux-arm64
+      - task: build:darwin-amd64
+      - task: build:darwin-arm64
+
+  check:
+    desc: 静态检查（go vet + 前端 JS 语法）
+    cmds:
+      - go vet ./...
+      - node --check cmd/server/web/app.js
+
+  clean:
+    desc: 清理 bin/、dist/ 与本地数据库
+    cmds:
+      - rm -rf bin dist
+      - rm -f data/*.db
+
+  start:
+    desc: 运行已编译的 bin/etf-value-center
+    deps: [build]
+    cmds:
+      - ./bin/{{.APP}} -addr {{.ADDR}} -db {{.DB}} -tz {{.TZ}}
+
+  deploy:
+    desc: 构建并部署到 beer（https://etf.fittools.cc）；可设 DEPLOY_HOST / REMOTE_DIR
+    cmds:
+      - bash scripts/deploy.sh

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark light" />
+  <title>指数估值雷达</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <p class="eyebrow">ETF Value Center</p>
+      <h1>指数估值雷达</h1>
+      <p class="subtitle">三档估值分区 + 百分位刻度，快速扫出便宜指数</p>
+    </div>
+    <div class="meta-panel">
+      <div class="meta-item"><span>数据日期</span><strong id="data-date">--</strong></div>
+      <button id="prefs-btn" class="ghost-btn" type="button">显示配置</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="overview card">
+      <div class="overview-top">
+        <div>
+          <h2>市场估值分布</h2>
+          <p class="muted">低估 / 适中 / 高估数量分布</p>
+        </div>
+        <div id="filter-count" class="filter-count">共 0 个指数</div>
+      </div>
+      <div id="dist-bar" class="dist-bar" role="img" aria-label="估值分布"></div>
+      <div class="summary" id="summary-cards"></div>
+    </section>
+
+    <section class="toolbar card">
+      <div class="view-switch" role="tablist">
+        <button id="view-board" class="chip active" type="button">分区看板</button>
+        <button id="view-cards" class="chip" type="button">卡片</button>
+        <button id="view-table" class="chip" type="button">表格</button>
+      </div>
+    </section>
+
+    <section id="board-view" class="board-grid"></section>
+
+    <section id="cards-view" class="cards-grid hidden"></section>
+
+    <section id="table-view" class="card table-wrap hidden">
+      <table>
+        <thead>
+          <tr>
+            <th data-sort="name">指数</th>
+            <th data-sort="ttype">类型</th>
+            <th data-sort="eva_type">估值</th>
+            <th data-sort="pe">PE</th>
+            <th data-sort="pb">PB</th>
+            <th data-sort="pe_percentile">PE%</th>
+            <th data-sort="pb_percentile">PB%</th>
+            <th data-sort="yeild">股息率</th>
+          </tr>
+        </thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </section>
+
+    <section class="legend card">
+      <details open>
+        <summary>估值规则与读图说明</summary>
+        <div class="legend-body">
+          <ul>
+            <li><span class="dot low"></span>低估：PE 百分位 &lt; 30%（百分位按近 10 年 PE 历史重算；估值档位只看 PE，与蛋卷列表颜色可能不一致）</li>
+            <li><span class="dot mid"></span>适中：30% ≤ PE 百分位 ≤ 70%</li>
+            <li><span class="dot high"></span>高估：PE 百分位 &gt; 70%</li>
+            <li><span class="badge bottom-right" style="vertical-align:middle">PE+走势·底部走右</span>：近一段 PE 在低估区见底并右移，同时<strong>指数</strong>点位自同步底部抬升（如 SZ399006 用创业板指，不用 ETF）</li>
+            <li><span class="badge pe-hist-3" style="vertical-align:middle">历史 PE≤3%</span>：当前 PE 百分位 ≤ 3%；详情图内红色虚线为近 10 年<strong>历史 3% 分位 PE</strong> 参考线（标注样式同「底部走右」）</li>
+            <li><span class="pe-extreme-swatch" style="vertical-align:middle"></span><strong>红框</strong>：当前 PE 百分位 ≤ 3%，处于近 10 年历史最低 3% 区间</li>
+          </ul>
+          <p class="muted">刻度尺左侧更便宜、右侧更贵；虚线分别为 30% 与 70% 参考线。显示哪些指数可在顶部「显示配置」中自定义，设置仅保存在本机浏览器。数据来自蛋卷估值中心，仅供参考，不构成投资建议。</p>
+          <p id="prefs-hint" class="muted"></p>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <div id="index-modal" class="index-modal hidden" aria-hidden="true" role="dialog" aria-labelledby="index-modal-title">
+    <div id="index-modal-panel" class="index-modal-panel card">
+      <button id="index-modal-close" class="index-modal-close ghost-btn" type="button" aria-label="关闭">关闭</button>
+      <div id="index-modal-body" class="index-modal-body"></div>
+    </div>
+  </div>
+
+  <div id="loading" class="loading hidden">加载中…</div>
+  <div id="toast" class="toast hidden"></div>
+
+  <div id="prefs-modal" class="prefs-modal hidden" aria-hidden="true" role="dialog" aria-labelledby="prefs-title">
+    <div class="prefs-panel card">
+      <div class="prefs-head">
+        <div>
+          <h2 id="prefs-title">指数显示配置</h2>
+          <p class="muted">取消勾选即可隐藏该指数；配置保存在本浏览器 localStorage，换设备需重新设置。</p>
+        </div>
+        <button id="prefs-close" class="ghost-btn" type="button">关闭</button>
+      </div>
+
+      <div class="prefs-presets">
+        <button id="preset-wide" class="chip" type="button">宽基精选（4 个）</button>
+        <button id="preset-all" class="chip" type="button">显示全部</button>
+        <button id="preset-reset" class="chip" type="button">恢复初始默认</button>
+      </div>
+
+      <input id="prefs-search" class="prefs-search" type="search" placeholder="在列表中搜索指数…" />
+      <div id="prefs-list" class="prefs-list"></div>
+    </div>
+  </div>
+  <script src="/prefs.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

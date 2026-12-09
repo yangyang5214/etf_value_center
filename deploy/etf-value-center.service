@@ -1,0 +1,19 @@
+[Unit]
+Description=ETF Index Valuation Center
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=etf
+Group=etf
+WorkingDirectory=/opt/etf-value-center
+ExecStart=/opt/etf-value-center/etf-value-center -addr :8087 -db /opt/etf-value-center/data/etf_value_center.db -tz Asia/Shanghai
+Restart=on-failure
+RestartSec=5
+
+# 安全建议（按需放开写目录权限）
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
