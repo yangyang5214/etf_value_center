@@ -73,17 +73,6 @@ sudo systemctl enable --now etf-value-center
 sudo systemctl status etf-value-center
 ```
 
-访问：`http://<服务器IP>:8087`
-
-### beer 服务器（https://etf.fittools.cc）
-
-与 `mmap` 相同：在本机执行一条命令构建 Linux 二进制、安装 systemd + nginx 反代：
-
-```bash
-task deploy                    # 默认 SSH Host: beer
-DEPLOY_HOST=beer task deploy
-```
-
 ## 运行参数
 
 ```bash
