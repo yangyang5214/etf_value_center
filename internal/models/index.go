@@ -18,11 +18,9 @@ type IndexValuation struct {
 	EVATypeInt     int       `json:"eva_type_int"`
 	PBFlag         bool      `json:"pb_flag"`
 	PEG            *float64  `json:"peg,omitempty"`
-	PEOverHistory  float64   `json:"pe_over_history"`
-	PBOverHistory  float64   `json:"pb_over_history"`
-	PEUpliftSignal bool      `json:"pe_uplift_signal"` // 底部走右侧：自低估区底部抬升
-	PEPriorHigh    float64   `json:"pe_prior_high,omitempty"` // 信号触发时存近段底部 PE
-	DataDate       string    `json:"date"`
+	PEOverHistory float64  `json:"pe_over_history"`
+	PBOverHistory float64  `json:"pb_over_history"`
+	DataDate      string   `json:"date"`
 	SourceURL      string    `json:"url"`
 	UpdatedAt      time.Time `json:"updated_at"`
 }
@@ -38,10 +36,12 @@ type Summary struct {
 }
 
 type SnapshotMeta struct {
-	UpdatedAt   time.Time `json:"updated_at"`
-	Source      string    `json:"source"`
-	NextRefresh string    `json:"next_refresh"`
-	Count       int       `json:"count"`
+	UpdatedAt         time.Time `json:"updated_at"`
+	Source            string    `json:"source"`
+	NextRefresh       string    `json:"next_refresh"`
+	Count             int       `json:"count"`
+	HiddenIndexCodes  []string  `json:"hidden_index_codes,omitempty"`
+	HiddenIndexSource string    `json:"hidden_index_source,omitempty"`
 }
 
 func CategoryLabel(ttype string) string {

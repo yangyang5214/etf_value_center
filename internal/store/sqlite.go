@@ -74,12 +74,6 @@ CREATE INDEX IF NOT EXISTS idx_index_valuations_ttype ON index_valuations(ttype)
 	if err != nil {
 		return err
 	}
-	if err := s.ensureColumn("index_valuations", "pe_uplift_signal", "INTEGER NOT NULL DEFAULT 0"); err != nil {
-		return err
-	}
-	if err := s.ensureColumn("index_valuations", "pe_prior_high", "REAL NOT NULL DEFAULT 0"); err != nil {
-		return err
-	}
 	return s.migrateSubscribers()
 }
 
@@ -118,8 +112,8 @@ func (s *Store) UpsertValuations(ctx context.Context, items []models.IndexValuat
 	stmt, err := tx.PrepareContext(ctx, `
 INSERT INTO index_valuations (
   index_code, name, ttype, pe, pb, pe_percentile, pb_percentile, roe, yeild, bond_yeild,
-  eva_type, eva_type_int, pb_flag, peg, pe_over_history, pb_over_history, pe_uplift_signal, pe_prior_high, data_date, source_url, updated_at
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  eva_type, eva_type_int, pb_flag, peg, pe_over_history, pb_over_history, data_date, source_url, updated_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(index_code) DO UPDATE SET
   name=excluded.name,
   ttype=excluded.ttype,
@@ -136,8 +130,6 @@ ON CONFLICT(index_code) DO UPDATE SET
   peg=excluded.peg,
   pe_over_history=excluded.pe_over_history,
   pb_over_history=excluded.pb_over_history,
-  pe_uplift_signal=excluded.pe_uplift_signal,
-  pe_prior_high=excluded.pe_prior_high,
   data_date=excluded.data_date,
   source_url=excluded.source_url,
   updated_at=excluded.updated_at
@@ -155,7 +147,7 @@ ON CONFLICT(index_code) DO UPDATE SET
 		if _, err := stmt.ExecContext(ctx,
 			item.IndexCode, item.Name, item.TType, item.PE, item.PB, item.PEPercentile, item.PBPercentile,
 			item.ROE, item.Yeild, item.BondYeild, item.EVAType, item.EVATypeInt, boolToInt(item.PBFlag), peg,
-			item.PEOverHistory, item.PBOverHistory, boolToInt(item.PEUpliftSignal), item.PEPriorHigh, item.DataDate, item.SourceURL, item.UpdatedAt.UTC().Format(time.RFC3339),
+			item.PEOverHistory, item.PBOverHistory, item.DataDate, item.SourceURL, item.UpdatedAt.UTC().Format(time.RFC3339),
 		); err != nil {
 			return err
 		}
@@ -164,7 +156,7 @@ ON CONFLICT(index_code) DO UPDATE SET
 }
 
 const valuationSelectCols = `index_code, name, ttype, pe, pb, pe_percentile, pb_percentile, roe, yeild, bond_yeild,
-  eva_type, eva_type_int, pb_flag, peg, pe_over_history, pb_over_history, pe_uplift_signal, pe_prior_high, data_date, source_url, updated_at`
+  eva_type, eva_type_int, pb_flag, peg, pe_over_history, pb_over_history, data_date, source_url, updated_at`
 
 func (s *Store) ListValuations(ctx context.Context, evaType, category, q string) ([]models.IndexValuation, error) {
 	var clauses []string
@@ -291,18 +283,16 @@ func scanValuation(row scanner) (models.IndexValuation, error) {
 	var item models.IndexValuation
 	var peg sql.NullFloat64
 	var pbFlag int
-	var uplift int
 	var updatedStr string
 	err := row.Scan(
 		&item.IndexCode, &item.Name, &item.TType, &item.PE, &item.PB, &item.PEPercentile, &item.PBPercentile,
 		&item.ROE, &item.Yeild, &item.BondYeild, &item.EVAType, &item.EVATypeInt, &pbFlag, &peg,
-		&item.PEOverHistory, &item.PBOverHistory, &uplift, &item.PEPriorHigh, &item.DataDate, &item.SourceURL, &updatedStr,
+		&item.PEOverHistory, &item.PBOverHistory, &item.DataDate, &item.SourceURL, &updatedStr,
 	)
 	if err != nil {
 		return item, err
 	}
 	item.PBFlag = pbFlag == 1
-	item.PEUpliftSignal = uplift == 1
 	if peg.Valid {
 		v := peg.Float64
 		item.PEG = &v

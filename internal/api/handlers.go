@@ -8,26 +8,34 @@ import (
 
 	"github.com/beer/etf_value_center/internal/danjuan"
 	"github.com/beer/etf_value_center/internal/datasync"
+	"github.com/beer/etf_value_center/internal/hidden"
 	"github.com/beer/etf_value_center/internal/market"
 	"github.com/beer/etf_value_center/internal/models"
 	"github.com/beer/etf_value_center/internal/store"
 )
 
 type Handler struct {
-	store      *store.Store
-	service    *datasync.Service
-	danjuan    *danjuan.Client
-	loc        *time.Location
-	httpClient *http.Client
+	store             *store.Store
+	service           *datasync.Service
+	danjuan           *danjuan.Client
+	loc               *time.Location
+	httpClient        *http.Client
+	hiddenIndexCodes  []string
+	hiddenIndexSource string
+	hiddenIndexSet    map[string]struct{}
 }
 
-func NewHandler(st *store.Store, service *datasync.Service, client *danjuan.Client, loc *time.Location) *Handler {
+func NewHandler(st *store.Store, service *datasync.Service, client *danjuan.Client, loc *time.Location, hiddenIndexCodes []string, hiddenIndexSource string) *Handler {
+	hiddenSet := hidden.NewSet(hiddenIndexCodes)
 	return &Handler{
-		store:      st,
-		service:    service,
-		danjuan:    client,
-		loc:        loc,
-		httpClient: &http.Client{Timeout: 20 * time.Second},
+		store:             st,
+		service:           service,
+		danjuan:           client,
+		loc:               loc,
+		httpClient:        &http.Client{Timeout: 20 * time.Second},
+		hiddenIndexCodes:  hiddenIndexCodes,
+		hiddenIndexSource: hiddenIndexSource,
+		hiddenIndexSet:    hiddenSet,
 	}
 }
 
@@ -48,10 +56,12 @@ func (h *Handler) meta(w http.ResponseWriter, r *http.Request) {
 	updatedAt, _ := h.store.LatestUpdatedAt(ctx)
 	count, _ := h.store.Summary(ctx)
 	meta := models.SnapshotMeta{
-		UpdatedAt:   updatedAt,
-		Source:      "蛋卷基金指数估值中心",
-		NextRefresh: h.service.NextRefreshAt(time.Now()).Format(time.RFC3339),
-		Count:       count.Total,
+		UpdatedAt:         updatedAt,
+		Source:            "蛋卷基金指数估值中心",
+		NextRefresh:       h.service.NextRefreshAt(time.Now()).Format(time.RFC3339),
+		Count:             count.Total,
+		HiddenIndexCodes:  h.hiddenIndexCodes,
+		HiddenIndexSource: h.hiddenIndexSource,
 	}
 	writeJSON(w, http.StatusOK, meta)
 }
@@ -76,6 +86,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, err)
 		return
 	}
+	items = h.filterGlobalHidden(items)
 	writeJSON(w, http.StatusOK, map[string]any{"items": items})
 }
 
@@ -155,6 +166,10 @@ func (h *Handler) peHistory(w http.ResponseWriter, r *http.Request, code string)
 		"price_kind":   "index",
 		"points":       out,
 	})
+}
+
+func (h *Handler) filterGlobalHidden(items []models.IndexValuation) []models.IndexValuation {
+	return hidden.FilterValuations(items, h.hiddenIndexSet)
 }
 
 func writeJSON(w http.ResponseWriter, status int, payload any) {

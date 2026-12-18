@@ -11,6 +11,8 @@
 - **卡片视图**：PE / PB 百分位刻度 + 30% / 70% 参考线
 - **表格视图**：支持按 PE%、PB%、股息率等列排序，带迷你进度条
 - 类型筛选、关键词搜索、详情侧栏
+- **默认隐藏名单（服务端）**：`data/hidden_index_codes.txt` 每行一个指数代码（`#` 为注释），在 `GET /api/indices` 层过滤，与浏览器无关
+- **显示偏好（浏览器）**：「显示设置」里勾选结果仅存 localStorage，在接口返回的列表上再隐藏
 
 ## 前置：Task
 
@@ -79,6 +81,7 @@ sudo systemctl status etf-value-center
 ./etf-value-center \
   -addr :8087 \
   -db /opt/etf-value-center/data/etf_value_center.db \
+  -hidden-codes /opt/etf-value-center/data/hidden_index_codes.txt \
   -tz Asia/Shanghai \
   -public-url https://etf.fittools.cc \
   -email-config ~/.email
@@ -97,10 +100,10 @@ sudo systemctl status etf-value-center
 }
 ```
 
-用户在前端提交邮箱 → 收到验证链接 → 验证成功后每周五 9:00 收到处于近 10 年 PE 历史最低 3% 区间的指数列表。
+用户在前端提交邮箱 → 收到验证链接 → 验证成功后每周五 9:00 收到处于近 10 年 PE 历史最低 5% 区间的指数列表。
 
 - 首次启动会自动同步一次数据
-- 内置定时任务：每天 **08:00** 自动刷新；每周五 **09:00** 向已验证订阅邮箱发送「历史最低 3% 区间」定投参考（由进程内 cron 执行，无需系统 crontab）
+- 内置定时任务：每天 **08:00** 自动刷新；每周五 **09:00** 向已验证订阅邮箱发送「历史最低 5% 区间」定投参考（由进程内 cron 执行，无需系统 crontab）
 
 ## API
 

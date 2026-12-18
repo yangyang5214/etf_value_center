@@ -76,9 +76,7 @@
             <li><span class="dot low"></span>低估：PE 百分位 &lt; 30%（百分位按近 10 年 PE 历史重算；估值档位只看 PE，与蛋卷列表颜色可能不一致）</li>
             <li><span class="dot mid"></span>适中：30% ≤ PE 百分位 ≤ 70%</li>
             <li><span class="dot high"></span>高估：PE 百分位 &gt; 70%</li>
-            <li><span class="badge bottom-right" style="vertical-align:middle">PE+走势·底部走右</span>：近一段 PE 在低估区见底并右移，同时<strong>指数</strong>点位自同步底部抬升（如 SZ399006 用创业板指，不用 ETF）</li>
-            <li><span class="badge pe-hist-3" style="vertical-align:middle">历史 PE≤3%</span>：当前 PE 百分位 ≤ 3%；详情图内红色虚线为近 10 年<strong>历史 3% 分位 PE</strong> 参考线（标注样式同「底部走右」）</li>
-            <li><span class="pe-extreme-swatch" style="vertical-align:middle"></span><strong>红框</strong>：当前 PE 百分位 ≤ 3%，处于近 10 年历史最低 3% 区间</li>
+            <li><span class="badge pe-hist-5" style="vertical-align:middle">历史 PE≤5%</span> · <span class="pe-extreme-swatch" style="vertical-align:middle"></span>：当 PE 百分位 ≤ 5% 时，列表/卡片/表格以<strong>红框</strong>与「历史 PE≤5%」标记突出；详情图红色虚线为近 10 年<strong>历史 5% 分位 PE</strong> 参考线</li>
           </ul>
           <p class="muted">刻度尺左侧更便宜、右侧更贵；虚线分别为 30% 与 70% 参考线。显示哪些指数可在右上角「设置 → 显示设置」中自定义，配置仅保存在本机浏览器。数据来自蛋卷估值中心，仅供参考，不构成投资建议。</p>
           <p id="prefs-hint" class="muted"></p>
@@ -113,7 +111,7 @@
       </div>
 
       <div id="settings-panel-display" class="settings-panel" role="tabpanel" aria-labelledby="settings-tab-display">
-        <p class="muted settings-panel-desc">取消勾选即可隐藏该指数；换设备需重新设置。</p>
+        <p class="muted settings-panel-desc">服务端 <code>data/hidden_index_codes.txt</code> 已在接口层全局过滤，不会出现在下方列表。此处仅保存<strong>本浏览器</strong>额外隐藏哪些指数，换设备需重新设置。</p>
         <div class="prefs-presets">
           <button id="preset-wide" class="chip" type="button">宽基精选（4 个）</button>
           <button id="preset-all" class="chip" type="button">显示全部</button>
@@ -125,7 +123,7 @@
 
       <section id="settings-panel-subscribe" class="settings-panel hidden" role="tabpanel" aria-labelledby="settings-tab-subscribe">
         <h3 class="settings-subtitle">周五定投邮件提醒</h3>
-        <p class="muted settings-panel-desc">验证邮箱后，每周五 9:00 发送处于近 10 年 PE 历史最低 3% 区间的指数列表（仅供参考）。订阅状态与本浏览器保存的邮箱关联。</p>
+        <p class="muted settings-panel-desc">验证邮箱后，每周五 9:00 发送处于近 10 年 PE 历史最低 5% 区间的指数列表（仅供参考）。订阅状态与本浏览器保存的邮箱关联。</p>
         <div id="subscribe-status" class="subscribe-status hidden" role="status" aria-live="polite">
           <span id="subscribe-status-badge" class="subscribe-status-badge"></span>
           <div class="subscribe-status-copy">

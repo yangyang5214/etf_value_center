@@ -36,7 +36,7 @@ func ApplyEVATypeFromPE(item *models.IndexValuation) {
 	item.EVATypeInt = evaInt
 }
 
-func ApplyPercentiles10Y(item *models.IndexValuation, peHist, pbHist, priceHist []float64) {
+func ApplyPercentiles10Y(item *models.IndexValuation, peHist, pbHist []float64) {
 	pePct := Percentile10Y(peHist, item.PE)
 	pbPct := Percentile10Y(pbHist, item.PB)
 
@@ -46,17 +46,5 @@ func ApplyPercentiles10Y(item *models.IndexValuation, peHist, pbHist, priceHist 
 	item.PBOverHistory = 1 - pbPct
 
 	ApplyEVATypeFromPE(item)
-
-	currentPrice := 0.0
-	if len(priceHist) > 0 {
-		currentPrice = priceHist[len(priceHist)-1]
-	}
-	signal := DetectBottomRightTrend(peHist, priceHist, item.PE, currentPrice)
-	item.PEUpliftSignal = signal.Active
-	if signal.Active {
-		item.PEPriorHigh = signal.TroughPE
-	} else {
-		item.PEPriorHigh = 0
-	}
 }
 

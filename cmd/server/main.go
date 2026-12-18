@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/beer/etf_value_center/internal/api"
+	"github.com/beer/etf_value_center/internal/config"
 	"github.com/beer/etf_value_center/internal/danjuan"
 	"github.com/beer/etf_value_center/internal/datasync"
 	"github.com/beer/etf_value_center/internal/email"
@@ -30,6 +31,7 @@ func main() {
 	tz := flag.String("tz", "Asia/Shanghai", "timezone for daily refresh")
 	emailCfgPath := flag.String("email-config", email.DefaultConfigPath(), "smtp config json path (~/.email on server)")
 	publicURL := flag.String("public-url", "https://etf.fittools.cc", "public site URL for verify/unsubscribe links in email")
+	hiddenCodesPath := flag.String("hidden-codes", "data/hidden_index_codes.txt", "path to line-based default hidden index codes")
 	flag.Parse()
 
 	loc, err := time.LoadLocation(*tz)
@@ -59,7 +61,15 @@ func main() {
 		log.Printf("email enabled: from=%s via %s:%d", cfg.From, cfg.SMTPHost, cfg.SMTPPort)
 	}
 
-	weekly := notify.NewWeekly(st, mailer, *publicURL, loc)
+	hiddenCodes, err := config.LoadHiddenIndexCodes(*hiddenCodesPath)
+	if err != nil {
+		log.Fatalf("load hidden index codes: %v", err)
+	}
+	if len(hiddenCodes) > 0 {
+		log.Printf("default hidden indices: %d from %s", len(hiddenCodes), *hiddenCodesPath)
+	}
+
+	weekly := notify.NewWeekly(st, mailer, *publicURL, loc, hiddenCodes)
 	subscribe := api.NewSubscribeService(st, weekly, mailer, loc)
 
 	cron := scheduler.New(syncService, weekly, loc)
@@ -67,7 +77,7 @@ func main() {
 		log.Fatalf("start scheduler: %v", err)
 	}
 
-	handler := api.NewHandler(st, syncService, client, loc)
+	handler := api.NewHandler(st, syncService, client, loc, hiddenCodes, *hiddenCodesPath)
 	mux := http.NewServeMux()
 	subscribe.Mount(mux)
 	handler.Mount(mux)

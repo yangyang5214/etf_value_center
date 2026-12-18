@@ -9,22 +9,30 @@ import (
 	"time"
 
 	"github.com/beer/etf_value_center/internal/email"
+	"github.com/beer/etf_value_center/internal/hidden"
 	"github.com/beer/etf_value_center/internal/models"
 	"github.com/beer/etf_value_center/internal/store"
 )
 
-const peHistLowPct = 0.03
+const peHistLowPct = 0.05
 
 type Weekly struct {
-	store     *store.Store
-	mailer    *email.Mailer
-	publicURL string
-	loc       *time.Location
+	store          *store.Store
+	mailer         *email.Mailer
+	publicURL      string
+	loc            *time.Location
+	hiddenIndexSet map[string]struct{}
 }
 
-func NewWeekly(st *store.Store, mailer *email.Mailer, publicURL string, loc *time.Location) *Weekly {
+func NewWeekly(st *store.Store, mailer *email.Mailer, publicURL string, loc *time.Location, hiddenIndexCodes []string) *Weekly {
 	publicURL = strings.TrimRight(strings.TrimSpace(publicURL), "/")
-	return &Weekly{store: st, mailer: mailer, publicURL: publicURL, loc: loc}
+	return &Weekly{
+		store:          st,
+		mailer:         mailer,
+		publicURL:      publicURL,
+		loc:            loc,
+		hiddenIndexSet: hidden.NewSet(hiddenIndexCodes),
+	}
 }
 
 func (w *Weekly) SendFridayDigest(ctx context.Context) {
@@ -46,6 +54,7 @@ func (w *Weekly) SendFridayDigest(ctx context.Context) {
 		log.Printf("weekly digest: list indices: %v", err)
 		return
 	}
+	items = hidden.FilterValuations(items, w.hiddenIndexSet)
 
 	dataDate := ""
 	for _, it := range items {
@@ -60,7 +69,7 @@ func (w *Weekly) SendFridayDigest(ctx context.Context) {
 		}
 	}
 
-	subject := "【指数估值雷达】周五定投参考 · 历史最低3%区间"
+	subject := "【指数估值雷达】周五定投参考 · 历史最低5%区间"
 	for _, sub := range subs {
 		plain, htmlBody := w.buildBodies(items, dataDate, sub.UnsubscribeToken)
 		if err := w.mailer.Send(sub.Email, subject, plain, htmlBody); err != nil {
@@ -76,14 +85,14 @@ func (w *Weekly) SendFridayDigest(ctx context.Context) {
 
 func (w *Weekly) buildBodies(items []models.IndexValuation, dataDate, unsubToken string) (string, string) {
 	var plainLines, htmlRows []string
-	plainLines = append(plainLines, "每周五定投参考（近 10 年 PE 历史最低 3% 区间）")
+	plainLines = append(plainLines, "每周五定投参考（近 10 年 PE 历史最低 5% 区间）")
 	if dataDate != "" {
 		plainLines = append(plainLines, "数据日期："+dataDate)
 	}
 	plainLines = append(plainLines, "")
 
 	if len(items) == 0 {
-		plainLines = append(plainLines, "本周暂无处于近 10 年历史最低 3% 区间的指数。")
+		plainLines = append(plainLines, "本周暂无处于近 10 年历史最低 5% 区间的指数。")
 	} else {
 		plainLines = append(plainLines, "建议关注定投的指数：")
 		for _, it := range items {
@@ -99,7 +108,7 @@ func (w *Weekly) buildBodies(items []models.IndexValuation, dataDate, unsubToken
 	unsub := w.unsubLink(unsubToken)
 	plainLines = append(plainLines, "", "仅供参考，不构成投资建议。", "退订："+unsub)
 
-	htmlList := "<p>本周暂无处于近 10 年历史最低 3% 区间的指数。</p>"
+	htmlList := "<p>本周暂无处于近 10 年历史最低 5% 区间的指数。</p>"
 	if len(htmlRows) > 0 {
 		htmlList = "<table border=\"1\" cellpadding=\"8\" cellspacing=\"0\" style=\"border-collapse:collapse\">" +
 			"<thead><tr><th>指数</th><th>代码</th><th>PE</th><th>PE百分位</th></tr></thead><tbody>" +
@@ -107,7 +116,7 @@ func (w *Weekly) buildBodies(items []models.IndexValuation, dataDate, unsubToken
 	}
 
 	htmlBody := fmt.Sprintf(`<!DOCTYPE html><html lang="zh-CN"><body style="font-family:sans-serif;line-height:1.5">
-<p>每周五定投参考（近 10 年 PE 历史最低 3%% 区间）</p>
+<p>每周五定投参考（近 10 年 PE 历史最低 5%% 区间）</p>
 %s
 <p>%s</p>
 <p style="color:#666;font-size:13px">仅供参考，不构成投资建议。<br/>退订：<a href="%s">点击退订</a></p>

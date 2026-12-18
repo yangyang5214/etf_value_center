@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/beer/etf_value_center/internal/danjuan"
-	"github.com/beer/etf_value_center/internal/market"
 	"github.com/beer/etf_value_center/internal/models"
 	"github.com/beer/etf_value_center/internal/store"
 )
@@ -108,18 +107,7 @@ func (s *Service) enrichPercentiles10Y(ctx context.Context, items []models.Index
 					danjuan.ApplyEVATypeFromPE(item)
 					continue
 				}
-				var priceHist []float64
-				closes, err := market.FetchIndexDailyCloses(ctx, s.http, item.IndexCode)
-				if err != nil {
-					log.Printf("index closes %s: %v", item.IndexCode, err)
-				} else {
-					priceHist = market.AlignClosesToPE(pePoints, closes)
-					if len(priceHist) != len(peHist) {
-						log.Printf("index closes %s: aligned length mismatch", item.IndexCode)
-						priceHist = nil
-					}
-				}
-				danjuan.ApplyPercentiles10Y(item, peHist, pbHist, priceHist)
+				danjuan.ApplyPercentiles10Y(item, peHist, pbHist)
 			}
 		}()
 	}

@@ -1,4 +1,4 @@
-/* 指数显示偏好：仅存于浏览器 localStorage */
+/* 浏览器端：用户自行勾选隐藏的指数（localStorage） */
 (function (global) {
   const STORAGE_KEY = 'evc.indexPrefs.v1';
 
@@ -14,15 +14,6 @@
   function normalize(prefs) {
     const base = defaultPrefs();
     if (!prefs || typeof prefs !== 'object') return base;
-
-    if (prefs.version === 2) {
-      return {
-        version: 2,
-        hiddenCodes: Array.isArray(prefs.hiddenCodes) ? [...new Set(prefs.hiddenCodes)] : [],
-      };
-    }
-
-    // v1：仅保留用户显式勾掉的指数；原先由规则隐藏的会改为显示，由用户自行再隐藏
     return {
       version: 2,
       hiddenCodes: Array.isArray(prefs.hiddenCodes) ? [...new Set(prefs.hiddenCodes)] : [],
@@ -116,3 +107,4 @@
     summaryForItems,
   };
 })(window);
+

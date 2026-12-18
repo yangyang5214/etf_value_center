@@ -154,7 +154,7 @@ func (s *SubscribeService) verifyPage(w http.ResponseWriter, r *http.Request) {
 			ok = true
 			verifiedEmail = emailAddr
 			title = "订阅成功"
-			msg = "邮箱 " + emailAddr + " 已验证。每周五 9:00 将收到「历史最低 3% 区间」定投参考邮件。"
+			msg = "邮箱 " + emailAddr + " 已验证。每周五 9:00 将收到「历史最低 5% 区间」定投参考邮件。"
 		}
 	}
 	var unsubToken string

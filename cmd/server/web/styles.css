@@ -27,7 +27,6 @@
   --pe-dot-stroke: #0b1420;
   --chart-grid: rgba(255, 255, 255, 0.1);
   --bar-track: rgba(255, 255, 255, 0.08);
-  --uplift-text: #9fd4ff;
 }
 
 @media (prefers-color-scheme: light) {
@@ -59,7 +58,6 @@
   --pe-dot-stroke: #f8fafc;
   --chart-grid: rgba(15, 23, 42, 0.08);
   --bar-track: rgba(15, 23, 42, 0.08);
-  --uplift-text: #1d4ed8;
   }
 }
 
@@ -167,11 +165,7 @@ select, input[type=search] {
 .badge.low { color: var(--low); border-color: rgba(47,209,138,0.45); background: rgba(47,209,138,0.1); }
 .badge.mid { color: var(--mid); border-color: rgba(246,193,79,0.45); background: rgba(246,193,79,0.1); }
 .badge.high { color: var(--high); border-color: rgba(255,123,146,0.45); background: rgba(255,123,146,0.1); }
-.badge.bottom-right,
-.badge.uplift { color: var(--uplift-text); border-color: rgba(108,180,255,0.65); background: rgba(108,180,255,0.14); margin-left: 4px; }
-.badge.pe-hist-3 { color: #ff8a8a; border-color: rgba(255, 77, 79, 0.55); background: rgba(255, 77, 79, 0.12); margin-left: 4px; }
-.index-card.has-bottom-right,
-.index-card.has-uplift { border-color: rgba(108,180,255,0.42); box-shadow: 0 0 0 1px rgba(108,180,255,0.12), var(--shadow); }
+.badge.pe-hist-5 { color: #ff8a8a; border-color: rgba(255, 77, 79, 0.55); background: rgba(255, 77, 79, 0.12); margin-left: 4px; }
 .board-item.pe-extreme-low,
 .index-card.pe-extreme-low,
 .index-modal-panel.pe-extreme-low {
@@ -199,12 +193,8 @@ tr.pe-extreme-low td {
   vertical-align: middle;
   box-sizing: border-box;
 }
-.bottom-right-note,
-.uplift-note,
-.pe-hist-3-note { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 8px 0 2px; }
-.bottom-right-ref,
-.uplift-ref,
-.pe-hist-3-ref { font-family: "IBM Plex Mono", monospace; font-size: 0.72rem; color: var(--muted); }
+.pe-hist-5-note { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 8px 0 2px; }
+.pe-hist-5-ref { font-family: "IBM Plex Mono", monospace; font-size: 0.72rem; color: var(--muted); }
 .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
 .metric span { display: block; color: var(--muted); font-size: 0.72rem; }
 .metric strong { font-family: "IBM Plex Mono", monospace; font-size: 0.86rem; }
@@ -266,10 +256,8 @@ th.sorted-desc::after { content: " ▼"; }
 .pe-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .pe-price-line { fill: none; stroke: #ffb547; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; opacity: 0.92; }
 .pe-zone { stroke: var(--mid); stroke-dasharray: 5 4; stroke-width: 1; opacity: 0.75; }
-.pe-bottom-ref { stroke: rgba(159, 212, 255, 0.95); stroke-dasharray: 6 5; stroke-width: 1.5; }
-.pe-bottom-label { fill: var(--uplift-text); font-size: 11px; font-family: "IBM Plex Sans", sans-serif; }
-.pe-p03-ref { stroke: rgba(255, 107, 107, 0.88); stroke-dasharray: 5 4; stroke-width: 1.5; }
-.pe-p03-label { fill: #ff8a8a; font-size: 11px; font-family: "IBM Plex Sans", sans-serif; }
+.pe-p05-ref { stroke: rgba(255, 107, 107, 0.88); stroke-dasharray: 5 4; stroke-width: 1.5; }
+.pe-p05-label { fill: #ff8a8a; font-size: 11px; font-family: "IBM Plex Sans", sans-serif; }
 .pe-dot { fill: var(--accent); stroke: var(--pe-dot-stroke); stroke-width: 2; }
 .pe-price-dot { fill: #ffb547; stroke: var(--pe-dot-stroke); stroke-width: 2; }
 .pe-axis { fill: var(--muted); font-size: 11px; font-family: "IBM Plex Mono", monospace; }

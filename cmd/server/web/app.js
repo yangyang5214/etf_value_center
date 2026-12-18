@@ -14,23 +14,21 @@ const el = (id) => document.getElementById(id);
 const evaLabel = { low: '低估', mid: '适中', high: '高估' };
 const catLabel = { '1': '宽基', '2': '策略', '3': '行业' };
 const catLabelLong = { '1': '宽基指数', '2': '策略指数', '3': '行业指数' };
-const PE_HIST_LOW_PCT = 0.03;
+const PE_HIST_LOW_PCT = 0.05;
+const PE_HIST_LOW_LABEL = '5%';
 const SUBSCRIBE_EMAIL_KEY = 'evc.subscribeEmail.v1';
 const SUBSCRIBE_META_KEY = 'evc.subscribeMeta.v1';
 const pct = (v) => (Number(v || 0) * 100).toFixed(1) + '%';
 const num = (v, d = 2) => Number(v || 0).toFixed(d);
 
-/** 当前 PE 处于近 10 年历史最低 3% 区间 */
+/** 当前 PE 百分位处于近 10 年历史最低 5% 区间 */
 function peExtremeLow(item) {
   const p = Number(item?.pe_percentile);
   return Number.isFinite(p) && p <= PE_HIST_LOW_PCT;
 }
 
 function cardAccentClasses(item) {
-  const parts = [];
-  if (item.pe_uplift_signal) parts.push('has-bottom-right');
-  if (peExtremeLow(item)) parts.push('pe-extreme-low');
-  return parts.length ? ` ${parts.join(' ')}` : '';
+  return peExtremeLow(item) ? ' pe-extreme-low' : '';
 }
 
 function showToast(msg) {
@@ -83,23 +81,18 @@ function gauge(name, value) {
   return `<div class="gauge"><div class="gauge-label"><span>${name} 百分位</span><span>${pct(value)}</span></div><div class="track"><span class="zone-line z30"></span><span class="zone-line z70"></span><div class="marker" style="left:calc(${left}% - 1.5px)"></div></div></div>`;
 }
 
-function bottomRightTag(item, compact = false) {
-  if (!item.pe_uplift_signal) return '';
-  const trough = item.pe_prior_high > 0 ? num(item.pe_prior_high) : '--';
-  if (compact) {
-    return `<span class="badge bottom-right" title="PE 与指数点位同步：自低估区底部抬升，百分位向右侧移动（底部 PE ${trough}）">底部走右</span>`;
-  }
-  return `<div class="bottom-right-note"><span class="badge bottom-right">PE+走势·底部走右</span><span class="bottom-right-ref">底部 PE ${trough}</span></div>`;
-}
+const peHistLowHint = (pePct, refPE) =>
+  `PE 百分位 ${pePct} ≤ ${PE_HIST_LOW_LABEL}：列表红框与同标记；详情图见历史 ${PE_HIST_LOW_LABEL} 分位 PE ${refPE}`;
 
-function peHist3Tag(item, histPE3 = 0, compact = false) {
+function peHistLowTag(item, histPELow = 0, compact = false) {
   if (!peExtremeLow(item)) return '';
-  const ref = histPE3 > 0 ? num(histPE3) : '--';
+  const ref = histPELow > 0 ? num(histPELow) : '--';
   const pePct = pct(item.pe_percentile);
+  const label = `历史 PE≤${PE_HIST_LOW_LABEL}`;
   if (compact) {
-    return `<span class="badge pe-hist-3" title="当前 PE 百分位 ${pePct}，处于近 10 年历史最低 3% 区间；历史 3% 分位 PE ${ref}">历史 PE≤3%</span>`;
+    return `<span class="badge pe-hist-5" title="${peHistLowHint(pePct, ref)}">${label}</span>`;
   }
-  return `<div class="pe-hist-3-note"><span class="badge pe-hist-3">历史 PE≤3%</span><span class="pe-hist-3-ref">百分位 ${pePct} · 历史 3% 分位 PE ${ref}</span></div>`;
+  return `<div class="pe-hist-5-note"><span class="badge pe-hist-5">${label}</span><span class="pe-hist-5-ref">百分位 ${pePct} · 历史 ${PE_HIST_LOW_LABEL} 分位 PE ${ref}</span></div>`;
 }
 
 function barCell(value) {
@@ -131,7 +124,7 @@ function renderBoard(items) {
       const inner = list.length
         ? list
             .map(
-              (item) => `<article class="board-item${peExtremeLow(item) ? ' pe-extreme-low' : ''}" data-code="${item.index_code}"${peExtremeLow(item) ? ' title="PE 处于历史最低 3% 区间"' : ''}><div class="name">${item.name} ${bottomRightTag(item, true)}${peHist3Tag(item, 0, true)}</div><div class="code">${item.index_code} · ${catLabel[item.ttype] || '其他'}</div><div class="mini-metrics"><span>PE% ${pct(item.pe_percentile)}</span><span>PB% ${pct(item.pb_percentile)}</span><span>股息 ${pct(item.yeild)}</span></div></article>`
+              (item) => `<article class="board-item${peExtremeLow(item) ? ' pe-extreme-low' : ''}" data-code="${item.index_code}"${peExtremeLow(item) ? ' title="PE 百分位 ≤ 5%（历史低位区间，红框标记）"' : ''}><div class="name">${item.name} ${peHistLowTag(item, 0, true)}</div><div class="code">${item.index_code} · ${catLabel[item.ttype] || '其他'}</div><div class="mini-metrics"><span>PE% ${pct(item.pe_percentile)}</span><span>PB% ${pct(item.pb_percentile)}</span><span>股息 ${pct(item.yeild)}</span></div></article>`
             )
             .join('')
         : '<div class="empty">暂无指数</div>';
@@ -147,7 +140,7 @@ function renderCards(items) {
   }
   el('cards-view').innerHTML = items.map((item) => {
     const eva = item.eva_type || 'mid';
-    return `<article class="index-card${cardAccentClasses(item)}" data-code="${item.index_code}"${peExtremeLow(item) ? ' title="PE 处于历史最低 3% 区间"' : ''}><div class="head"><div><h3>${item.name}</h3><div class="code">${item.index_code} · ${catLabel[item.ttype] || '其他'}</div></div><span class="badge ${eva}">${evaLabel[eva]}</span></div>${bottomRightTag(item)}${peHist3Tag(item)}<div class="metrics"><div class="metric"><span>PE</span><strong>${num(item.pe)}</strong></div><div class="metric"><span>PB</span><strong>${num(item.pb)}</strong></div><div class="metric"><span>股息率</span><strong>${pct(item.yeild)}</strong></div></div>${gauge('PE', item.pe_percentile)}${gauge('PB', item.pb_percentile)}</article>`;
+    return `<article class="index-card${cardAccentClasses(item)}" data-code="${item.index_code}"${peExtremeLow(item) ? ' title="PE 百分位 ≤ 5%（历史低位区间，红框标记）"' : ''}><div class="head"><div><h3>${item.name}</h3><div class="code">${item.index_code} · ${catLabel[item.ttype] || '其他'}</div></div><span class="badge ${eva}">${evaLabel[eva]}</span></div>${peHistLowTag(item)}<div class="metrics"><div class="metric"><span>PE</span><strong>${num(item.pe)}</strong></div><div class="metric"><span>PB</span><strong>${num(item.pb)}</strong></div><div class="metric"><span>股息率</span><strong>${pct(item.yeild)}</strong></div></div>${gauge('PE', item.pe_percentile)}${gauge('PB', item.pb_percentile)}</article>`;
   }).join('');
 }
 
@@ -166,7 +159,7 @@ function renderTable(items) {
 
   el('table-body').innerHTML = items.map((item) => {
     const eva = item.eva_type || 'mid';
-    return `<tr class="${peExtremeLow(item) ? 'pe-extreme-low' : ''}" data-code="${item.index_code}"${peExtremeLow(item) ? ' title="PE 处于历史最低 3% 区间"' : ''}><td>${item.name} ${bottomRightTag(item, true)}${peHist3Tag(item, 0, true)}<div class="code">${item.index_code}</div></td><td>${catLabel[item.ttype] || '-'}</td><td><span class="badge ${eva}">${evaLabel[eva]}</span></td><td>${num(item.pe)}</td><td>${num(item.pb)}</td><td>${barCell(item.pe_percentile)} ${pct(item.pe_percentile)}</td><td>${barCell(item.pb_percentile)} ${pct(item.pb_percentile)}</td><td>${pct(item.yeild)}</td></tr>`;
+    return `<tr class="${peExtremeLow(item) ? 'pe-extreme-low' : ''}" data-code="${item.index_code}"${peExtremeLow(item) ? ' title="PE 百分位 ≤ 5%（历史低位区间，红框标记）"' : ''}><td>${item.name} ${peHistLowTag(item, 0, true)}<div class="code">${item.index_code}</div></td><td>${catLabel[item.ttype] || '-'}</td><td><span class="badge ${eva}">${evaLabel[eva]}</span></td><td>${num(item.pe)}</td><td>${num(item.pb)}</td><td>${barCell(item.pe_percentile)} ${pct(item.pe_percentile)}</td><td>${barCell(item.pb_percentile)} ${pct(item.pb_percentile)}</td><td>${pct(item.yeild)}</td></tr>`;
   }).join('');
 }
 
@@ -392,7 +385,7 @@ function formatIndexClose(v) {
   return n >= 1000 ? n.toFixed(0) : num(n, 2);
 }
 
-function renderPEChartSVG(points, currentPE, signal = null, priceSeriesName = '指数') {
+function renderPEChartSVG(points, currentPE, priceSeriesName = '指数') {
   if (!points || points.length < 2) {
     return '<div class="pe-chart-error">暂无近 10 年 PE 历史数据</div>';
   }
@@ -440,7 +433,7 @@ function renderPEChartSVG(points, currentPE, signal = null, priceSeriesName = '�
     pricePath = segs.join(' ');
   }
 
-  const p03 = peAtPercentile(pes, PE_HIST_LOW_PCT);
+  const pLow = peAtPercentile(pes, PE_HIST_LOW_PCT);
   const p30 = peAtPercentile(pes, 0.3);
   const p70 = peAtPercentile(pes, 0.7);
   const y30 = yScale(p30);
@@ -486,17 +479,10 @@ function renderPEChartSVG(points, currentPE, signal = null, priceSeriesName = '�
     .join('');
   const cur = Number(currentPE || 0);
 
-  let p03Mark = '';
-  if (p03 > 0 && p03 >= yMin && p03 <= yMax) {
-    const y03 = yScale(p03);
-    p03Mark = `<line class="pe-p03-ref" x1="${pad.l}" y1="${y03.toFixed(1)}" x2="${W - pad.r}" y2="${y03.toFixed(1)}" /><text class="pe-p03-label" x="${(pad.l + 4).toFixed(1)}" y="${(y03 - 5).toFixed(1)}" text-anchor="start">历史 PE 3% · PE ${num(p03)}</text>`;
-  }
-
-  let bottomMark = '';
-  const troughPE = signal?.active && signal.troughPE > 0 ? Number(signal.troughPE) : 0;
-  if (troughPE > 0 && troughPE >= yMin && troughPE <= yMax) {
-    const yT = yScale(troughPE);
-    bottomMark = `<line class="pe-bottom-ref" x1="${pad.l}" y1="${yT.toFixed(1)}" x2="${W - pad.r}" y2="${yT.toFixed(1)}" /><text class="pe-bottom-label" x="${(W - pad.r - 4).toFixed(1)}" y="${(yT - 5).toFixed(1)}" text-anchor="end">底部走右 · PE ${num(troughPE)}</text>`;
+  let pLowMark = '';
+  if (pLow > 0 && pLow >= yMin && pLow <= yMax) {
+    const yLow = yScale(pLow);
+    pLowMark = `<line class="pe-p05-ref" x1="${pad.l}" y1="${yLow.toFixed(1)}" x2="${W - pad.r}" y2="${yLow.toFixed(1)}" /><text class="pe-p05-label" x="${(pad.l + 4).toFixed(1)}" y="${(yLow - 5).toFixed(1)}" text-anchor="start">历史 PE ${PE_HIST_LOW_LABEL} · PE ${num(pLow)}</text>`;
   }
 
   const priceLayer =
@@ -506,13 +492,12 @@ function renderPEChartSVG(points, currentPE, signal = null, priceSeriesName = '�
   const peTag = `<text class="pe-axis" x="${(lastX + 6).toFixed(1)}" y="${(lastY + 4).toFixed(1)}">PE ${num(cur)}</text>`;
 
   const legendExtra = [
-    '<span><i class="zone" style="color:rgba(255,107,107,0.92)"></i>历史 3% 分位 PE</span>',
-    troughPE > 0 ? '<span><i class="zone" style="color:rgba(159,212,255,0.95)"></i>近段底部参考线</span>' : '',
+    `<span><i class="zone" style="color:rgba(255,107,107,0.92)"></i>历史 ${PE_HIST_LOW_LABEL} 分位 PE</span>`,
     hasPrice ? '' : '<span class="muted">暂未加载到指数收盘走势</span>',
   ].join('');
 
   const aria = hasPrice ? '近10年PE与指数收盘走势' : '近10年PE走势';
-  return `<div class="pe-chart-wrap"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${aria}"><defs><linearGradient id="peFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="rgba(108,180,255,0.28)"/><stop offset="100%" stop-color="rgba(108,180,255,0.02)"/></linearGradient></defs>${grid}${rightAxis}<rect x="${pad.l}" y="${y70.toFixed(1)}" width="${innerW}" height="${Math.max(0, y30 - y70).toFixed(1)}" fill="rgba(255,181,71,0.06)"/><line class="pe-zone" x1="${pad.l}" y1="${y30.toFixed(1)}" x2="${W - pad.r}" y2="${y30.toFixed(1)}"/><line class="pe-zone" x1="${pad.l}" y1="${y70.toFixed(1)}" x2="${W - pad.r}" y2="${y70.toFixed(1)}"/>${p03Mark}${bottomMark}${priceLayer}<path class="pe-area" fill="url(#peFill)" d="${line} L ${xScale(lastIdx).toFixed(2)} ${(pad.t + innerH).toFixed(2)} L ${pad.l} ${(pad.t + innerH).toFixed(2)} Z"/><path class="pe-line" d="${line}"/><circle class="pe-dot" cx="${lastX.toFixed(1)}" cy="${lastY.toFixed(1)}" r="4"/>${peTag}${xAxis}</svg></div>${peChartLegend(legendExtra, hasPrice, priceSeriesName)}`;
+  return `<div class="pe-chart-wrap"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${aria}"><defs><linearGradient id="peFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="rgba(108,180,255,0.28)"/><stop offset="100%" stop-color="rgba(108,180,255,0.02)"/></linearGradient></defs>${grid}${rightAxis}<rect x="${pad.l}" y="${y70.toFixed(1)}" width="${innerW}" height="${Math.max(0, y30 - y70).toFixed(1)}" fill="rgba(255,181,71,0.06)"/><line class="pe-zone" x1="${pad.l}" y1="${y30.toFixed(1)}" x2="${W - pad.r}" y2="${y30.toFixed(1)}"/><line class="pe-zone" x1="${pad.l}" y1="${y70.toFixed(1)}" x2="${W - pad.r}" y2="${y70.toFixed(1)}"/>${pLowMark}${priceLayer}<path class="pe-area" fill="url(#peFill)" d="${line} L ${xScale(lastIdx).toFixed(2)} ${(pad.t + innerH).toFixed(2)} L ${pad.l} ${(pad.t + innerH).toFixed(2)} Z"/><path class="pe-line" d="${line}"/><circle class="pe-dot" cx="${lastX.toFixed(1)}" cy="${lastY.toFixed(1)}" r="4"/>${peTag}${xAxis}</svg></div>${peChartLegend(legendExtra, hasPrice, priceSeriesName)}`;
 }
 
 function peChartLegend(extra = '', hasPrice = false, priceSeriesName = '指数') {
@@ -522,7 +507,7 @@ function peChartLegend(extra = '', hasPrice = false, priceSeriesName = '指数')
 
 function indexModalInfoHTML(item) {
   const peg = item.peg != null ? num(item.peg) : '--';
-  return `<span class="code">${item.index_code} · ${catLabel[item.ttype] || '其他'}</span><h2 id="index-modal-title">${item.name}</h2><span class="badge ${item.eva_type}">${evaLabel[item.eva_type]}</span>${bottomRightTag(item)}${peHist3Tag(item)}${gauge('PE', item.pe_percentile)}${gauge('PB', item.pb_percentile)}<div class="detail-grid"><div><span>PE(TTM)</span><strong>${num(item.pe)}</strong></div><div><span>PB</span><strong>${num(item.pb)}</strong></div><div><span>ROE</span><strong>${pct(item.roe)}</strong></div><div><span>股息率</span><strong>${pct(item.yeild)}</strong></div><div><span>PEG</span><strong>${peg}</strong></div><div><span>数据日期</span><strong>${item.date || '--'}</strong></div></div><section class="index-modal-chart"><h3>近 10 年 PE 与指数走势</h3><p class="muted chart-hint">蓝线 PE（左轴）· 橙线指数收盘点位（右轴），与「底部走右」信号同一口径</p><div id="pe-chart-slot" class="pe-chart-loading">图表加载中…</div></section>`;
+  return `<span class="code">${item.index_code} · ${catLabel[item.ttype] || '其他'}</span><h2 id="index-modal-title">${item.name}</h2><span class="badge ${item.eva_type}">${evaLabel[item.eva_type]}</span>${peHistLowTag(item)}${gauge('PE', item.pe_percentile)}${gauge('PB', item.pb_percentile)}<div class="detail-grid"><div><span>PE(TTM)</span><strong>${num(item.pe)}</strong></div><div><span>PB</span><strong>${num(item.pb)}</strong></div><div><span>ROE</span><strong>${pct(item.roe)}</strong></div><div><span>股息率</span><strong>${pct(item.yeild)}</strong></div><div><span>PEG</span><strong>${peg}</strong></div><div><span>数据日期</span><strong>${item.date || '--'}</strong></div></div><section class="index-modal-chart"><h3>近 10 年 PE 与指数走势</h3><p class="muted chart-hint">蓝线 PE（左轴）· 橙线指数收盘点位（右轴）</p><div id="pe-chart-slot" class="pe-chart-loading">图表加载中…</div></section>`;
 }
 
 function setPeChartSlot(html) {
@@ -541,9 +526,6 @@ async function loadPEHistory(item) {
     }
     const points = payload.points || [];
     const priceName = payload.price_series || (item.index_code === 'SZ399006' ? '创业板指' : '指数');
-    const signal = item.pe_uplift_signal
-      ? { active: true, troughPE: Number(item.pe_prior_high || 0) }
-      : null;
     const hint = el('index-modal-body')?.querySelector('.chart-hint');
     if (hint) {
       const hasClose = Boolean(payload.has_close);
@@ -552,12 +534,12 @@ async function loadPEHistory(item) {
         : `蓝线 PE（左轴）· 暂未加载 ${priceName} 指数收盘`;
     }
     const pes = points.map((p) => Number(p.pe) || 0).filter((v) => v > 0);
-    const histPE3 = peAtPercentile(pes, PE_HIST_LOW_PCT);
-    const histRef = el('index-modal-body')?.querySelector('.pe-hist-3-ref');
+    const histPELow = peAtPercentile(pes, PE_HIST_LOW_PCT);
+    const histRef = el('index-modal-body')?.querySelector('.pe-hist-5-ref');
     if (histRef && peExtremeLow(item)) {
-      histRef.textContent = `百分位 ${pct(item.pe_percentile)} · 历史 3% 分位 PE ${histPE3 > 0 ? num(histPE3) : '--'}`;
+      histRef.textContent = `百分位 ${pct(item.pe_percentile)} · 历史 ${PE_HIST_LOW_LABEL} 分位 PE ${histPELow > 0 ? num(histPELow) : '--'}`;
     }
-    setPeChartSlot(renderPEChartSVG(points, item.pe, signal, priceName));
+    setPeChartSlot(renderPEChartSVG(points, item.pe, priceName));
   } catch (err) {
     setPeChartSlot(`<div class="pe-chart-error">加载 PE 历史失败：${err.message}</div>`);
   }
@@ -640,7 +622,7 @@ el('preset-all').addEventListener('click', () => {
 
 el('preset-reset').addEventListener('click', () => {
   persistPrefs(IndexPrefs.resetToDefaults());
-  showToast('已恢复默认：显示全部指数');
+  showToast('已清除本机隐藏设置（服务端名单仍生效）');
 });
 
 el('view-board').addEventListener('click', () => setView('board'));
